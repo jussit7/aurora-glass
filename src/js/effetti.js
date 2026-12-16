@@ -13,11 +13,11 @@
     this.kind = 'none'; this.P = []; this.w = 1; this.h = 1; this.dpr = 1; this.t = 0; this.last = 0;
     this.k = o.k || 1;                 // moltiplicatore densità
     this.alpha = o.alpha === undefined ? 1 : o.alpha;
-    this.running = false; this.onFlash = o.onFlash || null;
+    this.running = false; this.raf = 0; this.onFlash = o.onFlash || null;
     this.reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.S = {};                       // stato per effetto (timer, fulmini…)
     var self = this;
-    this._loop = function (ts) { self.loop(ts); };
+    this._loop = function (ts) { self.raf = 0; self.loop(ts); };
   }
   Fx.prototype.resize = function () {
     var r = this.c.getBoundingClientRect();
@@ -34,15 +34,15 @@
     if (this.kind === 'none') { this.stop(); this.x.clearRect(0, 0, this.w, this.h); }
     else this.start();
   };
-  Fx.prototype.start = function () { if (!this.running) { this.running = true; this.last = 0; requestAnimationFrame(this._loop); } };
-  Fx.prototype.stop = function () { this.running = false; };
+  Fx.prototype.start = function () { if (!this.running) { this.running = true; this.last = 0; this.raf = requestAnimationFrame(this._loop); } };
+  Fx.prototype.stop = function () { this.running = false; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; };
   Fx.prototype.init = function () { var e = E[this.kind]; this.P = []; if (e && e.init) e.init(this); };
   Fx.prototype.loop = function (ts) {
     if (!this.running) return;
     var e = E[this.kind];
-    if (!e || document.hidden) { this.last = 0; requestAnimationFrame(this._loop); return; }
-    /* 3.9.1 · al massimo ~60 disegni al secondo: sugli schermi a 120 Hz dei telefoni il doppio non si vede e raddoppia il lavoro */
-    if (this.last && ts - this.last < 15) { requestAnimationFrame(this._loop); return; }
+    if (!e || document.hidden) { this.last = 0; this.raf = requestAnimationFrame(this._loop); return; }
+    /* 3.9.1 · al massimo ~30 disegni al secondo: sugli schermi a 120 Hz dei telefoni il doppio non si vede e raddoppia il lavoro */
+    if (this.last && ts - this.last < 32) { this.raf = requestAnimationFrame(this._loop); return; }
     var dt = this.last ? Math.min(.05, (ts - this.last) / 1000) : .016;
     this.last = ts; this.t += dt;
     var x = this.x;
@@ -51,7 +51,7 @@
     if (this.reduced) { dt = 0; }
     e.draw(this, dt);
     x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-    requestAnimationFrame(this._loop);
+    this.raf = requestAnimationFrame(this._loop);
   };
   function area(fx, per) { return Math.max(8, Math.round(fx.w * fx.h / per * fx.k)); }
 
