@@ -1163,7 +1163,7 @@
     function artKick() { if (!ART.raf && ART.on && running && ART.seen && !document.hidden) ART.raf = requestAnimationFrame(artLoop); }
     function artStop() { if (ART.raf) { cancelAnimationFrame(ART.raf); ART.raf = 0; } }
     function artMode() {
-      var on = !!(ART.cv && ART.mq && ART.mq.matches);
+      var on = !!(ART.cv && ((LAYER && LAYER.clientWidth) || window.innerWidth) <= 720);
       if (on === ART.on) { if (on) artSize(); return; }
       ART.on = on; $("#hero-art").classList.toggle("cv", on);
       if (on) { artSize(); artDraw(performance.now()); artKick(); } else artStop();
@@ -3015,7 +3015,8 @@
     tickDate(); tickClock(); applyWorld();
     render(); setAlarm("disarmed", true); render();
     start();
-    later(function () { Object.keys(IMG).forEach(function (k) { var it = IMG[k]; [it.on, it.src].forEach(function (u) { if (u) { var i = new Image(); i.src = u; } }); }); }, 1200);
+    /* Avoid loading every animated GIF on live dashboards: the visible buttons load their own images. */
+    if (!LIVE) later(function () { Object.keys(IMG).forEach(function (k) { var it = IMG[k]; [it.on, it.src].forEach(function (u) { if (u) { var i = new Image(); i.src = u; } }); }); }, 1200);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePill);
     var savedAt = +store("saved") || 0;
     if (LIVE && savedAt) { store("saved", "0"); if (Date.now() - savedAt < 20000) later(function () { toast(T("Stanze e dispositivi salvati"), "mdi-content-save-check", "var(--ok)"); }, 600); }
